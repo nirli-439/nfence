@@ -1,0 +1,100 @@
+<Window x:Class="NFence.FenceWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="nFence" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ShowInTaskbar="False" ShowActivated="False" AllowDrop="True"
+        MinWidth="140" MinHeight="32" UseLayoutRounding="True"
+        FontFamily="Segoe UI Variable Text, Segoe UI">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0"
+                      CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Border x:Name="Root" BorderThickness="1" BorderBrush="#33FFFFFF" Background="#8C1E1E1E">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="30" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border x:Name="TitleBar" Background="#33000000">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <Button x:Name="FitButton" Width="26" Style="{StaticResource FenceButton}" Opacity="0"
+                                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Content="&#xE9A6;" ToolTip="Fit to icons" />
+                        <Button x:Name="BackButton" Width="26" Style="{StaticResource FenceButton}" Visibility="Collapsed"
+                                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Content="&#xE72B;" ToolTip="Back" />
+                    </StackPanel>
+                    <TextBlock x:Name="TitleText" Margin="56,0" Foreground="White" FontSize="13" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBox x:Name="TitleEdit" Margin="56,0" Visibility="Collapsed" FontSize="13" FontWeight="SemiBold"
+                             VerticalAlignment="Center" HorizontalContentAlignment="Center" Background="#CC000000"
+                             Foreground="White" CaretBrush="White" BorderBrush="#88FFFFFF" BorderThickness="1" Padding="2,1" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="MenuButton" Width="26" Style="{StaticResource FenceButton}" Opacity="0"
+                                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Content="&#xE712;" ToolTip="Fence options" />
+                        <Button x:Name="CloseButton" Width="26" Style="{StaticResource FenceCloseButton}" Opacity="0"
+                                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" Content="&#xE8BB;" ToolTip="Delete fence" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <ListBox x:Name="ItemsList" Grid.Row="1" Background="Transparent" BorderThickness="0" Padding="4"
+                     SelectionMode="Extended" Foreground="White" FocusVisualStyle="{x:Null}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Margin" Value="1" />
+                        <Setter Property="Padding" Value="3,5,3,4" />
+                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                        <Setter Property="ToolTip" Value="{Binding FullName}" />
+                        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBox}}" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
+                                            CornerRadius="5" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#22FFFFFF" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#3DFFFFFF" />
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="#55FFFFFF" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Width="{Binding TileWidth}">
+                            <Image Source="{Binding Icon}" Width="{Binding IconSize}" Height="{Binding IconSize}"
+                                   Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <TextBlock Text="{Binding Name}" Margin="0,4,0,0" FontSize="12" TextAlignment="Center"
+                                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="34">
+                                <TextBlock.Effect>
+                                    <DropShadowEffect ShadowDepth="1" BlurRadius="3" Opacity="0.7" Color="Black" />
+                                </TextBlock.Effect>
+                            </TextBlock>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <TextBlock x:Name="EmptyHint" Grid.Row="1" Text="Drag files here" IsHitTestVisible="False"
+                       Foreground="White" Opacity="0.55" FontSize="12"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>NFence</RootNamespace>
+    <AssemblyName>nFence</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\nfence.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+    <Product>nFence</Product>
+    <Description>Desktop fences: organize your desktop into translucent, roll-up containers.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\nfence.ico" LogicalName="nfence.ico" />
+  </ItemGroup>
+</Project>
