@@ -40,6 +40,8 @@ public partial class FenceWindow : Window
     private Point titleDownPt, listDownPt;
     private FenceItem? listDownItem;
     private int itemCount;
+    private bool resizing;
+    private const int WM_SIZING = 0x0214, WM_EXITSIZEMOVE = 0x0232;
 
     public FenceWindow(FenceModel model, App app)
     {
@@ -150,6 +152,21 @@ public partial class FenceWindow : Window
                 Marshal.StructureToPtr(wp, lParam, false);
             }
         }
+        else if (msg == WM_SIZING && !resizing)
+        {
+            resizing = true;
+            ItemsList.Effect = new System.Windows.Media.Effects.BlurEffect { Radius = 10 };
+            EmptyHint.Effect = ItemsList.Effect;
+            SizeOverlay.Visibility = Visibility.Visible;
+            UpdateSizeText();
+        }
+        else if (msg == WM_EXITSIZEMOVE && resizing)
+        {
+            resizing = false;
+            ItemsList.Effect = null;
+            EmptyHint.Effect = null;
+            SizeOverlay.Visibility = Visibility.Collapsed;
+        }
         else if (msg == TaskbarCreatedMsg)
         {
             // Explorer restarted: re-attach to the new desktop window.
@@ -171,8 +188,7 @@ public partial class FenceWindow : Window
         catch { c = Colors.Black; }
         byte a = (byte)Math.Clamp(Model.Opacity * 255, 3, 255); // alpha 0 would make the layered window click-through
         Root.Background = new SolidColorBrush(Color.FromArgb(a, c.R, c.G, c.B));
-        TitleBar.Background = new SolidColorBrush(Color.FromArgb((byte)Math.Min(255, a + 40),
-            (byte)(c.R * 0.8), (byte)(c.G * 0.8), (byte)(c.B * 0.8)));
+        TitleBar.Background = Brushes.Transparent; // title blends into the fence: same tint and blur as the body
 
         double lum = (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255;
         bool light = lum > 0.6 && Model.Opacity >= 0.4;
@@ -246,24 +262,31 @@ public partial class FenceWindow : Window
         if (hoverExpanded) collapseTimer.Start();
     }
 
+    /// <summary>Live "width × height" readout (in screen pixels) shown while the fence is being resized.</summary>
+    private void UpdateSizeText()
+    {
+        var m = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice ?? Matrix.Identity;
+        SizeText.Text = $"{Math.Round(ActualWidth * m.M11)} × {Math.Round(ActualHeight * m.M22)}";
+    }
+
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
     {
         UpdateRegion();
+        if (resizing) UpdateSizeText();
         if (!IsLoaded) return;
         Model.Width = ActualWidth;
         if (!Model.RolledUp || hoverExpanded) Model.Height = ActualHeight;
         app.RequestSave();
     }
 
-    // ---------------------------------------------------------------- title bar: click = roll up, drag = move, double-click = rename
+    // ---------------------------------------------------------------- title bar: drag = move, double-click = roll up / unroll
 
     private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
     {
         if (renaming) return;
         if (e.ClickCount >= 2)
         {
-            clickTimer.Stop();
-            BeginRename();
+            ToggleRollup();
             e.Handled = true;
             return;
         }
@@ -290,8 +313,6 @@ public partial class FenceWindow : Window
         if (!titleDown) return;
         titleDown = false;
         TitleBar.ReleaseMouseCapture();
-        clickTimer.Stop();
-        clickTimer.Start(); // toggles roll-up unless a double-click follows
     }
 
     private void SnapPosition()

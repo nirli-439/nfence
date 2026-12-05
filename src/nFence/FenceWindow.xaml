@@ -17,7 +17,7 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <Border x:Name="TitleBar" Background="#33000000" CornerRadius="11,11,0,0">
+            <Border x:Name="TitleBar" Background="Transparent" CornerRadius="11,11,0,0">
                 <Grid>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                         <Button x:Name="FitButton" Width="26" Style="{StaticResource FenceButton}" Opacity="0"
@@ -91,6 +91,13 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+
+            <Border x:Name="SizeOverlay" Grid.RowSpan="2" Visibility="Collapsed" IsHitTestVisible="False"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="#B0000000" CornerRadius="10" Padding="16,8">
+                <TextBlock x:Name="SizeText" Foreground="White" FontSize="22" FontWeight="SemiBold"
+                           FontFamily="Segoe UI Variable Display, Segoe UI" />
+            </Border>
 
             <TextBlock x:Name="EmptyHint" Grid.Row="1" Text="Drag files here" IsHitTestVisible="False"
                        Foreground="White" Opacity="0.55" FontSize="12"
