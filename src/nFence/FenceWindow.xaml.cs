@@ -447,8 +447,20 @@ public partial class FenceWindow : Window
         double w = Math.Max(Math.Max(MinWidth, titleW), contentW + pad.Left + pad.Right + border + 2);
         double h = TitleHeight + contentH + pad.Top + pad.Bottom + Root.BorderThickness.Top + Root.BorderThickness.Bottom + 2;
 
-        double maxH = Math.Max(MinHeight, SystemParameters.WorkArea.Bottom - Top - 4);
-        if (h > maxH) { h = maxH; w += 10; } // too tall for the screen: keep scrolling, leave room for the scrollbar
+        // never grow over the screen edge or into a neighbouring fence
+        const double gap = 8;
+        double maxH = SystemParameters.WorkArea.Bottom - Top - 4;
+        double maxW = SystemParameters.WorkArea.Right - Left - 4;
+        foreach (var o in app.Fences.Where(f => f != this && f.IsVisible))
+        {
+            bool overlapsX = o.Left < Left + Math.Max(w, ActualWidth) && o.Left + o.ActualWidth > Left;
+            bool overlapsY = o.Top < Top + Math.Max(h, ActualHeight) && o.Top + o.ActualHeight > Top;
+            if (overlapsX && o.Top >= Top + TitleHeight) maxH = Math.Min(maxH, o.Top - gap - Top);
+            if (overlapsY && o.Left >= Left + 20) maxW = Math.Min(maxW, o.Left - gap - Left);
+        }
+        maxH = Math.Max(MinHeight, maxH);
+        if (h > maxH) { h = maxH; w += 10; } // not enough room: keep scrolling, leave room for the scrollbar
+        w = Math.Min(w, Math.Max(MinWidth, maxW));
 
         Width = Math.Round(w);
         Height = Math.Round(h);
