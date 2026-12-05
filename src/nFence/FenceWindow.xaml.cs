@@ -19,6 +19,7 @@ namespace NFence;
 public partial class FenceWindow : Window
 {
     public const double TitleHeight = 30;
+    public const double CornerRadius = 12;
     private static double RolledHeight => TitleHeight + 2;
     private static readonly uint TaskbarCreatedMsg = Native.RegisterWindowMessage("TaskbarCreated");
 
@@ -110,6 +111,19 @@ public partial class FenceWindow : Window
         AttachToDesktop();
         HwndSource.FromHwnd(hwnd)?.AddHook(WndProc);
         Native.SetBlur(hwnd, Model.Blur);
+        UpdateRegion();
+    }
+
+    /// <summary>Clips the window (and the blur behind it) to the same rounded shape as the border.</summary>
+    private void UpdateRegion()
+    {
+        if (hwnd == IntPtr.Zero) return;
+        var m = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice ?? Matrix.Identity;
+        int w = (int)Math.Ceiling(ActualWidth * m.M11), h = (int)Math.Ceiling(ActualHeight * m.M22);
+        if (w <= 0 || h <= 0) return;
+        int d = (int)Math.Round(CornerRadius * 2 * m.M11);
+        var rgn = Native.CreateRoundRectRgn(0, 0, w + 1, h + 1, d, d);
+        if (Native.SetWindowRgn(hwnd, rgn, true) == 0) Native.DeleteObject(rgn); // on success the system owns the region
     }
 
     /// <summary>
@@ -234,6 +248,7 @@ public partial class FenceWindow : Window
 
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
     {
+        UpdateRegion();
         if (!IsLoaded) return;
         Model.Width = ActualWidth;
         if (!Model.RolledUp || hoverExpanded) Model.Height = ActualHeight;

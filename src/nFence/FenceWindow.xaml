@@ -10,14 +10,14 @@
                       CornerRadius="0" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
 
-    <Border x:Name="Root" BorderThickness="1" BorderBrush="#33FFFFFF" Background="#8C1E1E1E">
+    <Border x:Name="Root" BorderThickness="1" BorderBrush="#33FFFFFF" Background="#8C1E1E1E" CornerRadius="12">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="30" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <Border x:Name="TitleBar" Background="#33000000">
+            <Border x:Name="TitleBar" Background="#33000000" CornerRadius="11,11,0,0">
                 <Grid>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                         <Button x:Name="FitButton" Width="26" Style="{StaticResource FenceButton}" Opacity="0"

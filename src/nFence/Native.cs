@@ -118,6 +118,13 @@ internal static class Native
         ShellExecuteEx(ref info);
     }
 
+    [DllImport("gdi32.dll")]
+    public static extern IntPtr CreateRoundRectRgn(int left, int top, int right, int bottom, int widthEllipse, int heightEllipse);
+    [DllImport("gdi32.dll")]
+    public static extern bool DeleteObject(IntPtr h);
+    [DllImport("user32.dll")]
+    public static extern int SetWindowRgn(IntPtr hWnd, IntPtr hRgn, bool redraw);
+
     // ---- Blur behind (undocumented but stable since Win10) ----
     [StructLayout(LayoutKind.Sequential)]
     private struct AccentPolicy { public int AccentState, AccentFlags; public uint GradientColor; public int AnimationId; }
