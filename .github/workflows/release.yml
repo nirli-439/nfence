@@ -1,0 +1,35 @@
+name: Build and release
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish
+        shell: pwsh
+        run: ./build.ps1
+      - name: Verify icon proportions
+        shell: pwsh
+        run: dotnet run --project tests/IconRendering/IconRendering.csproj -c Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nFence-win-x64
+          path: dist/nFence.exe
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME dist/nFence.exe --generate-notes --verify-tag

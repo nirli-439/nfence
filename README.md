@@ -8,7 +8,23 @@
 
 ## Download
 
-Grab `nFence.exe` from the [latest release](../../releases/latest). It's a single self-contained file, so no .NET install is needed. Run it, then right-click the tray icon → **Start with Windows** to keep it running.
+Grab `nFence.exe` from the [latest release](https://github.com/nirli-439/nfence/releases/latest) and run it. It installs for your Windows account, creates a **Start menu** shortcut, enables **Start with Windows**, and starts immediately. No administrator access or .NET install is needed.
+
+nFence lives in `%LOCALAPPDATA%\Programs\nFence` and appears in Windows **Installed Apps** with an uninstaller. Disable autorun at any time through the tray's **Start with Windows** toggle. Uninstalling preserves your layout settings and files in `nFence Storage`.
+
+To update, use the tray's **Get updates** command and run the new `nFence.exe`. It closes the installed copy, replaces it, and restarts it while preserving your layout and startup preference. For portable use, run `nFence.exe --portable` instead.
+
+## nstart77 integration
+
+In [nstart77](https://github.com/nirli-439/nstart77), search **nFence** to open the organizer, show/hide fences, create a new fence, browse storage, or get updates. If nFence is missing, the launch commands open its download page.
+
+Other launchers can use `nFence.exe --show`, `--toggle`, or `--new-fence`. These control the running instance, or start nFence if needed. `--quit` saves the layout and exits.
+
+## Build and release
+
+Run `./build.ps1` with the .NET 8 SDK or newer on Windows to publish the self-contained Windows x64 executable in `dist`. GitHub Actions builds pushes and pull requests; pushing a `v*` tag publishes the executable as a GitHub release. Keep the tag aligned with the version in `src/nFence/nFence.csproj`.
+
+Run `dotnet run --project tests/IconRendering/IconRendering.csproj -c Release` to check custom icon proportions. `./tools/Test-Installation.ps1` exercises installation and updating on your account, verifies shortcuts and remote commands, and restores your startup preference afterward.
 
 ## Using it
 

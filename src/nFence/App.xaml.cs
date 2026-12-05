@@ -25,6 +25,10 @@ public partial class App : Application
     public string StorageRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "nFence Storage");
 
     private Mutex? mutex;
+    private bool ownsMutex;
+    private EventWaitHandle? stopEvent;
+    private RegisteredWaitHandle? stopWait;
+    private readonly List<(EventWaitHandle Signal, RegisteredWaitHandle Wait)> commandWaits = new();
     private DispatcherTimer? saveTimer;
     private TrayIcon? tray;
     private DesktopHook? hook;
@@ -35,13 +39,29 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        try
+        {
+            if (Installation.HandleLaunch(e.Args)) { Shutdown(); return; }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Couldn't install nFence:\n{ex.Message}", "nFence", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
+        }
+
         mutex = new Mutex(true, @"Local\nFence.SingleInstance", out bool created);
+        ownsMutex = created;
         if (!created)
         {
-            MessageBox.Show("nFence is already running (see the tray icon).", "nFence");
+            try { using var signal = EventWaitHandle.OpenExisting(Installation.CommandEvent("show")); signal.Set(); }
+            catch (WaitHandleCannotBeOpenedException) { }
             Shutdown();
             return;
         }
+
+        stopEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Installation.StopEvent);
+        stopWait = ThreadPool.RegisterWaitForSingleObject(stopEvent, (_, _) => Dispatcher.BeginInvoke(Quit), null, Timeout.Infinite, false);
 
         DispatcherUnhandledException += (_, ex) =>
         {
@@ -69,6 +89,14 @@ public partial class App : Application
         RegisterHotkey();
         SaveNow();
 
+        foreach (string command in Installation.Commands)
+        {
+            var signal = new EventWaitHandle(false, EventResetMode.AutoReset, Installation.CommandEvent(command));
+            var wait = ThreadPool.RegisterWaitForSingleObject(signal, (_, _) => Dispatcher.BeginInvoke(() => RunCommand(command)), null, Timeout.Infinite, false);
+            commandWaits.Add((signal, wait));
+            if (e.Args.Contains("--" + command)) RunCommand(command);
+        }
+
         if (firstRun)
             tray.ShowBalloon("nFence is running",
                 "Drag desktop items into a fence. Click a title to roll it up, double-click the desktop to hide all fences. Right-click the tray icon for more.");
@@ -76,7 +104,10 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        SaveNow();
+        if (ownsMutex) SaveNow();
+        stopWait?.Unregister(null);
+        stopEvent?.Dispose();
+        foreach (var command in commandWaits) { command.Wait.Unregister(null); command.Signal.Dispose(); }
         hook?.Dispose();
         sorter?.Dispose();
         tray?.Dispose();
@@ -85,7 +116,8 @@ public partial class App : Application
             Native.UnregisterHotKey(messageWindow.Handle, HotkeyId);
             messageWindow.Dispose();
         }
-        mutex?.ReleaseMutex();
+        if (ownsMutex) mutex?.ReleaseMutex();
+        mutex?.Dispose();
         base.OnExit(e);
     }
 
@@ -93,6 +125,13 @@ public partial class App : Application
     {
         foreach (var f in Fences.ToList()) f.Close();
         Shutdown();
+    }
+
+    private void RunCommand(string command)
+    {
+        if (command == "toggle") ToggleFences();
+        else if (command == "new-fence") CreateFence("New Fence");
+        else if (command == "show" && FencesHidden) ToggleFences();
     }
 
     // ---------------------------------------------------------------- persistence

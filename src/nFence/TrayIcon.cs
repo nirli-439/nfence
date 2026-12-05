@@ -64,6 +64,7 @@ public sealed class TrayIcon : IDisposable
         m.Items.Add(Item("Start with Windows", app.ToggleStartup, App.StartsWithWindows));
         m.Items.Add(new ToolStripSeparator());
         m.Items.Add(Item("Open storage folder", () => Process.Start(new ProcessStartInfo(app.StorageRoot) { UseShellExecute = true })));
+        m.Items.Add(Item("Get updates", () => Process.Start(new ProcessStartInfo("https://github.com/nirli-439/nfence/releases/latest") { UseShellExecute = true })));
         m.Items.Add(Item("Exit", app.Quit));
     }
 

@@ -68,7 +68,8 @@ public static class ShellIcons
 
         // Same path Explorer uses: resolves shortcuts without a plain target (advertised/MSI, Store,
         // Squirrel) and never returns the placeholder the system image list gives while an icon is pending.
-        var shellIcon = (ext == ".lnk" ? FromShortcut(fsi.FullName, size) : null) ?? FromShellItem(fsi.FullName, size);
+        var shellIcon = (ext == ".ico" ? FromIconFile(fsi.FullName, size) : null)
+            ?? (ext == ".lnk" ? FromShortcut(fsi.FullName, size) : null) ?? FromShellItem(fsi.FullName, size);
         if (shellIcon != null) { Cache[key] = shellIcon; return shellIcon; }
 
         var info = new Native.SHFILEINFO();
@@ -177,6 +178,29 @@ public static class ShellIcons
     [DllImport("user32.dll")]
     private static extern bool DestroyIcon(IntPtr h);
 
+    // Decode custom icon files at their original dimensions. Extracting with cx == cy
+    // can squash a rectangular icon before the Image control's Uniform scaling sees it.
+    private static ImageSource? FromIconFile(string path, int size)
+    {
+        try
+        {
+            using var stream = File.OpenRead(path);
+            var decoder = new IconBitmapDecoder(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+            double pixels = size * Math.Max(1, GetDpiForSystem() / 96.0);
+            BitmapFrame? best = null;
+            foreach (var frame in decoder.Frames)
+            {
+                int extent = Math.Max(frame.PixelWidth, frame.PixelHeight);
+                int previous = best == null ? 0 : Math.Max(best.PixelWidth, best.PixelHeight);
+                if (best == null || (previous < pixels ? extent > previous : extent >= pixels && extent < previous)
+                    || (extent == previous && frame.Format.BitsPerPixel > best.Format.BitsPerPixel)) best = frame;
+            }
+            best?.Freeze();
+            return best;
+        }
+        catch { return null; }
+    }
+
     /// <summary>A shortcut's own icon (custom icon location, else its target's icon), read directly from the .lnk.</summary>
     private static ImageSource? FromShortcut(string lnk, int size)
     {
@@ -191,6 +215,11 @@ public static class ShellIcons
             var iconPath = Environment.ExpandEnvironmentVariables(sb.ToString());
             if (iconPath.Length > 0 && File.Exists(iconPath))
             {
+                if (index == 0 && Path.GetExtension(iconPath).Equals(".ico", StringComparison.OrdinalIgnoreCase))
+                {
+                    var original = FromIconFile(iconPath, size);
+                    if (original != null) return original;
+                }
                 int px = (int)Math.Round(size * Math.Max(1, GetDpiForSystem() / 96.0));
                 var icons = new IntPtr[1];
                 if (PrivateExtractIcons(iconPath, index, px, px, icons, null, 1, 0) == 1 && icons[0] != IntPtr.Zero)
